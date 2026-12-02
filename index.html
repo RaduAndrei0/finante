@@ -1359,7 +1359,7 @@ This typically indicates that your device does not have a healthy Internet conne
 <script>
 (function(){"use strict";
 var TARGET="web";
-var BUILD_ID="build 2026-12-02 08:40 UTC";
+var BUILD_ID="build 2026-12-02 09:05 UTC";
 var WHERE_DB="Datele tale stau în contul tău, într-un proiect Firebase (Google Cloud, regiunea Frankfurt). Pe telefon rămâne doar o copie temporară, ca să meargă și fără net.";
 var MONTHS=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
 var GROUPS=["Casă","Firmă"], KINDS=["Plată","Încasare","Transfer","Memento"];
@@ -1578,6 +1578,9 @@ function dropImportRec(id){
 /* ---------- numere derivate ---------- */
 function sum(list,fn){return list.reduce(function(a,x){return a+(fn(x)||0)},0)}
 function isOut(x){return x.kind==="Plată"||x.kind==="Transfer"}
+/* rândurile „Transfer din/către conturile tale” (din extras): banii mutați între conturile tale nu sunt nici venit, nici cheltuială;
+   soldul îi ia o singură dată, din extras (bals[ym].own) */
+function isOwnRow(x){return String(x.key||"").indexOf("own_")===0}
 function curOf(x){return x.cur||((x.kind==="Încasare"&&x.group==="Firmă")?"EUR":"RON")}
 function rateFor(m){var best=null,bk=null;Object.keys(meta).forEach(function(k){if(k<=m&&meta[k]&&meta[k].rate>0&&(bk===null||k>bk)){bk=k;best=meta[k].rate}});return best}
 function ownRate(m){return meta[m]&&meta[m].rate>0?meta[m].rate:null}
@@ -2064,9 +2067,9 @@ I18N.enP.unshift(
 );
 
 var CHANGELOG=[
- {v:"2.3.1",d:"2026-12-02",t:{ro:"Extrasele în EUR și lei",en:"EUR and RON statements"},
-  ro:["Firmă: cu euro pornit, luna trece pe „din extras” abia după ce încarci ambele extrase, în EUR și în lei; până atunci scrie „parțial”", "Avertizarea îți spune exact ce extras lipsește, de exemplu „Lipsește extrasul firmei în EUR”"],
-  en:["Business: with euro on, the month shows “from statement” only after you load both statements, in EUR and in RON; until then it shows “partial”", "The notice tells you exactly which statement is missing, for example “Missing the business statement in EUR”"]},
+ {v:"2.3.1",d:"2026-12-02",t:{ro:"Extrase și solduri",en:"Statements and balances"},
+  ro:["Firmă: cu euro pornit, luna trece pe „din extras” abia după ce încarci ambele extrase, în EUR și în lei; până atunci scrie „parțial”", "Avertizarea îți spune exact ce extras lipsește, de exemplu „Lipsește extrasul firmei în EUR”","Casă: banii mutați între conturile tale nu se mai numără de două ori la „Rămâne acasă” (nici ca venit, nici ca cheltuială)"],
+  en:["Business: with euro on, the month shows “from statement” only after you load both statements, in EUR and in RON; until then it shows “partial”", "The notice tells you exactly which statement is missing, for example “Missing the business statement in EUR”","Home: money moved between your own accounts is no longer counted twice in “Left at home” (neither as income nor as spending)"]},
  {v:"2.3",d:"2026-11-27",t:{ro:"Memento pe telefon",en:"Reminder on your phone"},
   ro:["Setări → Funcții → General → „Memento zilnic pe telefon”: o notificare dimineața cu ce ai de plătit azi și mâine și ce a rămas în urmă", "Merge pentru orice cont, fără aplicații în plus; se pornește pe fiecare telefon sau calculator (pe iPhone, cu aplicația pusă pe ecranul principal)", "Vine doar când ai ceva de făcut și ține cont de funcțiile pornite și de limbă"],
   en:["Settings → Features → Overview → “Daily reminder on your phone”: a morning notification with what you have to pay today and tomorrow and what's overdue", "Works for any account, with no extra apps; turn it on for each phone or computer (on iPhone, with the app added to the Home Screen)", "It only comes when you have something to do and follows your features and language"]},
@@ -2827,7 +2830,7 @@ function renderGeneral(){
 }
 function sumGroup(g){
   var rt=rateFor(ym);
-  var all=monthItems(ym).filter(function(x){return x.group===g&&isOut(x)});
+  var all=monthItems(ym).filter(function(x){return x.group===g&&isOut(x)&&!isOwnRow(x)});
   var a=all.filter(isBill).map(function(x){return {x:x,r:ron(x,rt)}}).filter(function(o){return o.r>0});
   var tot=sum(a,function(o){return o.r}), paid=sum(a.filter(function(o){return o.x.status==="Gata"}),function(o){return o.r});
   var ex=sum(all.filter(function(x){return !isBill(x)}),function(x){return ron(x,rt)});
@@ -2924,8 +2927,8 @@ function renderCal(){
 /* banii lunii la Casă: venitul bifat (transferurile Firmei + încasările Casei) și plățile Casei */
 function casaFlow(k){
   var m=monthItems(k),r=rateFor(k),bl=bals[k];
-  var vin=m.filter(function(x){return x.status==="Gata"&&((x.kind==="Transfer"&&x.group==="Firmă")||(x.group==="Casă"&&x.kind==="Încasare"))});
-  var out=m.filter(function(x){return x.group==="Casă"&&isOut(x)});
+  var vin=m.filter(function(x){return x.status==="Gata"&&!isOwnRow(x)&&((x.kind==="Transfer"&&x.group==="Firmă")||(x.group==="Casă"&&x.kind==="Încasare"))});
+  var out=m.filter(function(x){return x.group==="Casă"&&isOut(x)&&!isOwnRow(x)});
   var v=sum(vin,function(x){return ron(x,r)});
   /* cu extras: toate plățile (sunt toate reale); fără extras: doar ce ai bifat */
   var p=bl?sum(out,function(x){return ron(x,r)}):sum(out.filter(function(x){return x.status==="Gata"}),function(x){return ron(x,r)});
@@ -2953,13 +2956,13 @@ function renderCasa(){
     if(document.activeElement!==rc){rc.value=own?decIn(own):"";rc.placeholder=r?("moștenit: "+decIn(r)):"ex. 5,05"}
     $("#autonoteC").textContent=eurC&&!r?"Pune cursul lunii: fără el, sumele în euro nu intră în totaluri.":own?(firmaOn()&&mods.fx!=="RON"?"Același curs ca la Firmă, pentru toată luna.":"Sumele în euro se socotesc în lei la cursul ăsta."):r?"Cursul e moștenit din luna anterioară. Pune-l pe cel de luna asta, dacă vrei.":"Pune cursul lunii ca să socotesc în lei sumele în euro.";
   }
-  var cin=m.filter(function(x){return x.group==="Casă"&&x.kind==="Încasare"});
+  var cin=m.filter(function(x){return x.group==="Casă"&&x.kind==="Încasare"&&!isOwnRow(x)});
   /* venit = ce trimite firma în contul tău (transferurile Firmei) + încasările Casei; un transfer făcut din Casă e bani care ies */
   var sal=sum(m.filter(function(x){return x.kind==="Transfer"&&x.group==="Firmă"}),function(x){return ron(x,r)});
   var salDone=sum(m.filter(function(x){return x.kind==="Transfer"&&x.group==="Firmă"&&x.status==="Gata"}),function(x){return ron(x,r)});
   var other=sum(cin,function(x){return ron(x,r)}), otherDone=sum(cin.filter(function(x){return x.status==="Gata"}),function(x){return ron(x,r)});
   var venit=sal+other, venitDone=salDone+otherDone;
-  var cOut=m.filter(function(x){return x.group==="Casă"&&isOut(x)});
+  var cOut=m.filter(function(x){return x.group==="Casă"&&isOut(x)&&!isOwnRow(x)});
   var cTot=sum(cOut,function(x){return ron(x,r)}), cPaid=sum(cOut.filter(function(x){return x.status==="Gata"}),function(x){return ron(x,r)});
   var cBill=sum(cOut.filter(isBill),function(x){return ron(x,r)}),cEx=cTot-cBill;
   var bOut=cOut.filter(isBill),bPaid=sum(bOut.filter(function(x){return x.status==="Gata"}),function(x){return ron(x,r)}),bLeft=Math.max(cBill-bPaid,0),bN=bOut.filter(function(x){return x.status!=="Gata"&&x.amount>0}).length;
@@ -3207,7 +3210,7 @@ function renderGrid(g){
 function renderYear(){
   var y=ym.slice(0,4);$("#yrt").textContent="Total pe "+y+" (lei)";
   var yh=$("#yrt")&&$("#yrt").nextElementSibling;if(yh&&yh.classList.contains("hint"))yh.textContent=bothOn()?"Cât ai de plată pe fiecare lună, la Casă și la Firmă (fără încasări).":"Cât ai de plată pe fiecare lună (fără încasări).";
-  function mSum(k,grp,paid){var rr=rateFor(k);return sum(items.filter(function(x){return x.ym===k&&x.group===grp&&isOut(x)&&(!paid||x.status==="Gata")}),function(x){return ron(x,rr)})}
+  function mSum(k,grp,paid){var rr=rateFor(k);return sum(items.filter(function(x){return x.ym===k&&x.group===grp&&isOut(x)&&!isOwnRow(x)&&(!paid||x.status==="Gata")}),function(x){return ron(x,rr)})}
   var rows="",tc=0,tf=0,pc=0,pf=0;
   for(var m=1;m<=12;m++){
     var k=y+"-"+String(m).padStart(2,"0");
