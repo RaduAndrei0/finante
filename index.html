@@ -1359,7 +1359,7 @@ This typically indicates that your device does not have a healthy Internet conne
 <script>
 (function(){"use strict";
 var TARGET="web";
-var BUILD_ID="build 2026-12-02 09:30 UTC";
+var BUILD_ID="build 2026-12-02 09:45 UTC";
 var WHERE_DB="Datele tale stau în contul tău, într-un proiect Firebase (Google Cloud, regiunea Frankfurt). Pe telefon rămâne doar o copie temporară, ca să meargă și fără net.";
 var MONTHS=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
 var GROUPS=["Casă","Firmă"], KINDS=["Plată","Încasare","Transfer","Memento"];
@@ -1630,7 +1630,7 @@ function txFee(m){
   return Math.round(n*0.51*100)/100;
 }
 function syncFee(m){
-  var row=items.find(function(x){return x.ym===m&&x.key==="comtx"});if(!row||!canWrite||row.locked)return;
+  var row=items.find(function(x){return x.ym===m&&x.key==="comtx"});if(!row||!canWrite||row.locked||row.src)return;   /* din extras: suma reală rămâne */
   var v=txFee(m);if(row.amount!==v)put(Object.assign({},row,{amount:v,cur:"RON"}));
 }
 
@@ -4278,7 +4278,7 @@ async function applyImport(){
       }else{
         var nm=(p.name||"").trim()||"Tranzacție";
         var kk=(p.acc||p.cat==="fee")&&p.key?p.key:"i"+p.hs[0],id=p.ym+"_"+kk;
-        newRows.push({id:id,key:kk,ym:p.ym,group:IMP.group,name:nm,kind:p.dir>0?"Încasare":p.kind,day:p.day,amount:p.amount,status:"Gata",note:p.note||"",order:nextOrd(p.ym),cur:p.cur,date:p.date,src:"imp",hs:p.hs.slice(),locked:null,tx:p.tx||[]});
+        newRows.push({id:id,key:kk,ym:p.ym,group:IMP.group,name:nm,kind:p.dir>0?"Încasare":p.kind,day:p.day,amount:p.amount,status:"Gata",note:p.note||"",order:nextOrd(p.ym),cur:p.cur,date:p.date,src:"imp",hs:p.hs.slice(),locked:kk==="comtx"?true:null,tx:p.tx||[]});
         if(!p.acc&&(nm!==p.gname||(p.dir<0&&p.kind!==p.kind0)))newRules.push({p:rulePattern(p),n:nm,kd:p.dir>0?"Încasare":p.kind});
       }
     });
