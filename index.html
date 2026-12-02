@@ -1359,7 +1359,7 @@ This typically indicates that your device does not have a healthy Internet conne
 <script>
 (function(){"use strict";
 var TARGET="web";
-var BUILD_ID="build 2026-12-02 09:25 UTC";
+var BUILD_ID="build 2026-12-02 09:30 UTC";
 var WHERE_DB="Datele tale stau în contul tău, într-un proiect Firebase (Google Cloud, regiunea Frankfurt). Pe telefon rămâne doar o copie temporară, ca să meargă și fără net.";
 var MONTHS=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
 var GROUPS=["Casă","Firmă"], KINDS=["Plată","Încasare","Transfer","Memento"];
@@ -2649,11 +2649,14 @@ function buildProposals(st,group,ctx){
   var map={},order=[],dupes=0,fxm={},fxOrder=[],gas=[],fuelMin=ctx.fuelMin>=0?ctx.fuelMin:250;
   /* o plată cu cardul care seamănă cu un rând al tău (de ex. apa plătită online) rămâne separată, ca să se poată bifa */
   var ownRows=(ctx.items||[]).filter(function(r){return r.group===group&&r.kind!=="Memento"&&!r.src});
+  /* tot textul tranzacției: la Salt, „Hidroelectrica.Ro/” e pe al doilea rând, nu la comerciant */
+  function txAll(t){return [t.cp,t.purpose,t.full].filter(Boolean).join(" ")}
+  var txById={};st.tx.forEach(function(t){txById[t.i]=t});
   function likeRow(t,ym){
     var w=normTokens(merchantClean(t.cp))[0];   /* doar marca (primul cuvânt), nu și orașul */
     if(w&&ownRows.some(function(r){return r.ym===ym&&normTokens(r.name)[0]===w}))return true;
     /* numele rândului apare oriunde la comerciant (de ex. „…/ Hidroelectrica.Ro/”, „WWW.EON.RO/MYLINE”) */
-    if(ownRows.some(function(r){return r.ym===ym&&(r.kind==="Plată"||r.kind==="Transfer")&&nameIn(r.name,t.cp)}))return true;
+    if(ownRows.some(function(r){return r.ym===ym&&(r.kind==="Plată"||r.kind==="Transfer")&&nameIn(r.name,txAll(t))}))return true;
     var pp={cp:t.cp,purpose:"",name:merchantClean(t.cp)};
     return (ctx.rules||[]).some(function(ru){return ru.k&&ruleHits(ru,pp)&&ownRows.some(function(r){return r.ym===ym&&r.key===ru.k})});
   }
@@ -2750,7 +2753,7 @@ function buildProposals(st,group,ctx){
       if(p.cat==="fuel"&&/carburant|benzin|combustib/.test(rn))hint=true;
       if(p.cat==="cash"&&/numerar|cash/.test(rn))hint=true;
       /* numele rândului apare la comerciant / în detalii, ca cuvânt întreg */
-      var nh=p.n===1&&nameIn(r.name,p.cp+" "+p.name+" "+p.purpose);if(nh&&!tok)tok=1;
+      var nh=p.n===1&&nameIn(r.name,p.cp+" "+p.name+" "+p.purpose+" "+(txById[p.txs[0]]?txAll(txById[p.txs[0]]):""));if(nh&&!tok)tok=1;
       s+=Math.min(tok,2)*4+(hint?8:0)+(nh?3:0);
       if(r.status==="Gata"&&amt!=="exact")s-=6;
       var ok=hint||tok>=2||(tok>=1&&!!amt)||(amt==="exact"&&nExact===1&&p.amount>=20)||(nh&&(!!amt||(ra===0&&r.status!=="Gata")));
