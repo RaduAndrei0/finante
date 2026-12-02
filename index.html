@@ -1359,7 +1359,7 @@ This typically indicates that your device does not have a healthy Internet conne
 <script>
 (function(){"use strict";
 var TARGET="web";
-var BUILD_ID="build 2026-11-27 14:30 UTC";
+var BUILD_ID="build 2026-12-02 08:40 UTC";
 var WHERE_DB="Datele tale stau în contul tău, într-un proiect Firebase (Google Cloud, regiunea Frankfurt). Pe telefon rămâne doar o copie temporară, ca să meargă și fără net.";
 var MONTHS=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
 var GROUPS=["Casă","Firmă"], KINDS=["Plată","Încasare","Transfer","Memento"];
@@ -1990,7 +1990,8 @@ Object.assign(I18N.en,{"Scuter":"Scooter","Rulotă":"Caravan","Remorcă":"Traile
 /* ================= Versiuni și „Ce e nou” =================
    Versiune mare (2.0) = schimbare importantă; mică (1.3) = funcții noi; reparație (1.3.1) = corectură.
    Cea mai nouă versiune e prima din listă. */
-Object.assign(I18N.en,{"Memento zilnic pe telefon":"Daily reminder on your phone",
+Object.assign(I18N.en,{"Socotit din extrasele încărcate":"Worked out from the loaded statements",
+"Memento zilnic pe telefon":"Daily reminder on your phone",
 "O notificare dimineața: ce ai de plătit azi și mâine și ce a rămas în urmă. Se pornește pe fiecare telefon sau calculator.":"A morning notification: what you have to pay today and tomorrow and what's overdue. Turn it on for each phone or computer.",
 "Termeni și confidențialitate":"Terms and privacy","Creându-ți contul, ești de acord cu":"By creating your account, you agree to the","termenii și confidențialitatea":"terms and privacy",
 " · ce date păstrăm, unde stau și cum le ștergi.":" · what data we keep, where it's stored and how to delete it.","· ce date păstrăm, unde stau și cum le ștergi.":"· what data we keep, where it's stored and how to delete it.",
@@ -2063,6 +2064,9 @@ I18N.enP.unshift(
 );
 
 var CHANGELOG=[
+ {v:"2.3.1",d:"2026-12-02",t:{ro:"Extrasele în EUR și lei",en:"EUR and RON statements"},
+  ro:["Firmă: cu euro pornit, luna trece pe „din extras” abia după ce încarci ambele extrase, în EUR și în lei; până atunci scrie „parțial”", "Avertizarea îți spune exact ce extras lipsește, de exemplu „Lipsește extrasul firmei în EUR”"],
+  en:["Business: with euro on, the month shows “from statement” only after you load both statements, in EUR and in RON; until then it shows “partial”", "The notice tells you exactly which statement is missing, for example “Missing the business statement in EUR”"]},
  {v:"2.3",d:"2026-11-27",t:{ro:"Memento pe telefon",en:"Reminder on your phone"},
   ro:["Setări → Funcții → General → „Memento zilnic pe telefon”: o notificare dimineața cu ce ai de plătit azi și mâine și ce a rămas în urmă", "Merge pentru orice cont, fără aplicații în plus; se pornește pe fiecare telefon sau calculator (pe iPhone, cu aplicația pusă pe ecranul principal)", "Vine doar când ai ceva de făcut și ține cont de funcțiile pornite și de limbă"],
   en:["Settings → Features → Overview → “Daily reminder on your phone”: a morning notification with what you have to pay today and tomorrow and what's overdue", "Works for any account, with no extra apps; turn it on for each phone or computer (on iPhone, with the app added to the Home Screen)", "It only comes when you have something to do and follows your features and language"]},
@@ -2992,16 +2996,24 @@ function renderCasa(){
 
 /* ---------- Firmă ---------- */
 /* la Firmă extrasul e baza: soldul e „confirmat” doar pentru lunile cu extras încărcat */
-function firmHasSt(k){var a=k+"-01",b=k+"-31";return (imports||[]).some(function(r){return r.group==="Firmă"&&r.from&&r.to&&r.from<=b&&r.to>=a})}
+/* extrasele firmei pe o lună: cu euro pornit la Firmă trebuie ambele (EUR și lei), altfel doar lei */
+function firmStNeed(){return mods.fx!=="RON"?["EUR","RON"]:["RON"]}
+function firmStCurs(k){var a=k+"-01",b=k+"-31",c={},any=false;(imports||[]).forEach(function(r){if(r.group==="Firmă"&&r.from&&r.to&&r.from<=b&&r.to>=a){any=true;if(r.cur==="EUR"||r.cur==="RON")c[r.cur]=true;else{c.EUR=true;c.RON=true}}});return any?c:null}
+function firmStMissing(k){var c=firmStCurs(k)||{};return firmStNeed().filter(function(x){return !c[x]})}
+function firmHasSt(k){return firmStMissing(k).length===0}
+function firmHasAnySt(k){return !!firmStCurs(k)}
 function firmHasRows(k){return items.some(function(x){return x.ym===k&&x.group==="Firmă"&&!x.src})}
-function stBadge(k){if(!impOn("Firmă"))return "";return firmHasSt(k)?' <span class="stbadge ok" title="Socotit din extrasul încărcat">din extras</span>':' <span class="stbadge est" title="Fără extras: socotit doar din ce ai bifat">estimat</span>'}
+function stBadge(k){if(!impOn("Firmă"))return "";if(firmHasSt(k))return ' <span class="stbadge ok" title="Socotit din extrasele încărcate">din extras</span>';
+  if(firmHasAnySt(k)){var ms=firmStMissing(k).map(function(c){return c==="EUR"?"EUR":"lei"}).join(", ");return ' <span class="stbadge est" title="'+esc(L("Lipsește extrasul în ","Missing the statement in ")+ms)+'">'+L("parțial","partial")+'</span>'}
+  return ' <span class="stbadge est" title="Fără extras: socotit doar din ce ai bifat">estimat</span>'}
 function renderFirmSt(){
   var el=$("#firmStMiss");if(!el)return;
   var now=ymNow(),k=null,h="";
   if(ym<now&&firmHasRows(ym)&&!firmHasSt(ym))k=ym;
   else if(ym===now){var p=shift(now,-1);if(firmHasRows(p)&&!firmHasSt(p))k=p}
   if(!k||!canWrite||!impOn("Firmă")){el.hidden=true;return}
-  h='<span class="smi1">📄</span><span class="smt1"><b>Lipsește extrasul firmei pe '+esc(label(k))+'</b><small>Până îl încarci, soldul e doar estimat din ce ai bifat. Cu extrasul, plățile și încasările se bifează singure și soldul e cel real.</small></span>'+
+  var miss=firmStMissing(k),part=firmHasAnySt(k)&&miss.length;
+  h='<span class="smi1">📄</span><span class="smt1"><b>'+(part?esc(L("Lipsește extrasul firmei în ","Missing the business statement in ")+miss.map(function(c){return c==="EUR"?"EUR":L("lei","RON")}).join(L(" și "," and "))+L(" pe "," for ")+label(k)):'Lipsește extrasul firmei pe '+esc(label(k)))+'</b><small>'+(part?esc(L("Ai încărcat doar o parte. Până îl încarci și pe celălalt, soldul în moneda lui e doar estimat.","You've loaded only part of it. Until you load the other one, the balance in its currency is only estimated.")):'Până îl încarci, soldul e doar estimat din ce ai bifat. Cu extrasul, plățile și încasările se bifează singure și soldul e cel real.')+'</small></span>'+
     (k===ym?'<label class="btn auto filebtn" for="impFile">Încarcă extrasul</label>':'<button type="button" class="btn auto" data-goym="'+k+'">Mergi la '+esc(label(k))+'</button>');
   el.innerHTML=h;el.hidden=false;
 }

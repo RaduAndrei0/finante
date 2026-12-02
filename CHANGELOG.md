@@ -2,6 +2,16 @@
 
 Versiune mare (2.0) = schimbare importantă · mică (1.3) = funcții noi · reparație (1.3.1) = corectură.
 
+## v2.3.1 · 2 decembrie 2026 — Extrasele în EUR și lei
+
+- Firmă: cu euro pornit, luna trece pe „din extras” abia după ce încarci ambele extrase, în EUR și în lei; până atunci scrie „parțial”
+- Avertizarea îți spune exact ce extras lipsește, de exemplu „Lipsește extrasul firmei în EUR”
+
+*EUR and RON statements · 2 December 2026*
+
+- Business: with euro on, the month shows “from statement” only after you load both statements, in EUR and in RON; until then it shows “partial”
+- The notice tells you exactly which statement is missing, for example “Missing the business statement in EUR”
+
 ## v2.3 · 27 noiembrie 2026 — Memento pe telefon
 
 - Setări → Funcții → General → „Memento zilnic pe telefon”: o notificare dimineața cu ce ai de plătit azi și mâine și ce a rămas în urmă
