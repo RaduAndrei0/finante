@@ -1359,7 +1359,7 @@ This typically indicates that your device does not have a healthy Internet conne
 <script>
 (function(){"use strict";
 var TARGET="web";
-var BUILD_ID="build 2026-12-02 09:05 UTC";
+var BUILD_ID="build 2026-12-02 09:25 UTC";
 var WHERE_DB="Datele tale stau în contul tău, într-un proiect Firebase (Google Cloud, regiunea Frankfurt). Pe telefon rămâne doar o copie temporară, ca să meargă și fără net.";
 var MONTHS=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
 var GROUPS=["Casă","Firmă"], KINDS=["Plată","Încasare","Transfer","Memento"];
@@ -2068,8 +2068,8 @@ I18N.enP.unshift(
 
 var CHANGELOG=[
  {v:"2.3.1",d:"2026-12-02",t:{ro:"Extrase și solduri",en:"Statements and balances"},
-  ro:["Firmă: cu euro pornit, luna trece pe „din extras” abia după ce încarci ambele extrase, în EUR și în lei; până atunci scrie „parțial”", "Avertizarea îți spune exact ce extras lipsește, de exemplu „Lipsește extrasul firmei în EUR”","Casă: banii mutați între conturile tale nu se mai numără de două ori la „Rămâne acasă” (nici ca venit, nici ca cheltuială)"],
-  en:["Business: with euro on, the month shows “from statement” only after you load both statements, in EUR and in RON; until then it shows “partial”", "The notice tells you exactly which statement is missing, for example “Missing the business statement in EUR”","Home: money moved between your own accounts is no longer counted twice in “Left at home” (neither as income nor as spending)"]},
+  ro:["Firmă: cu euro pornit, luna trece pe „din extras” abia după ce încarci ambele extrase, în EUR și în lei; până atunci scrie „parțial”", "Avertizarea îți spune exact ce extras lipsește, de exemplu „Lipsește extrasul firmei în EUR”","Casă: banii mutați între conturile tale nu se mai numără de două ori la „Rămâne acasă” (nici ca venit, nici ca cheltuială)","Extrase: facturile plătite cu cardul se recunosc după numele de pe extras, oriunde ar apărea (de ex. „…/ Hidroelectrica.Ro/”, „WWW.EON.RO”), și se bifează pe rândul lor în loc să intre la alte cheltuieli"],
+  en:["Business: with euro on, the month shows “from statement” only after you load both statements, in EUR and in RON; until then it shows “partial”", "The notice tells you exactly which statement is missing, for example “Missing the business statement in EUR”","Home: money moved between your own accounts is no longer counted twice in “Left at home” (neither as income nor as spending)","Statements: bills paid by card are recognised by the name on the statement wherever it appears (e.g. “…/ Hidroelectrica.Ro/”, “WWW.EON.RO”) and checked on their own row instead of going to other spending"]},
  {v:"2.3",d:"2026-11-27",t:{ro:"Memento pe telefon",en:"Reminder on your phone"},
   ro:["Setări → Funcții → General → „Memento zilnic pe telefon”: o notificare dimineața cu ce ai de plătit azi și mâine și ce a rămas în urmă", "Merge pentru orice cont, fără aplicații în plus; se pornește pe fiecare telefon sau calculator (pe iPhone, cu aplicația pusă pe ecranul principal)", "Vine doar când ai ceva de făcut și ține cont de funcțiile pornite și de limbă"],
   en:["Settings → Features → Overview → “Daily reminder on your phone”: a morning notification with what you have to pay today and tomorrow and what's overdue", "Works for any account, with no extra apps; turn it on for each phone or computer (on iPhone, with the app added to the Home Screen)", "It only comes when you have something to do and follows your features and language"]},
@@ -2573,6 +2573,9 @@ function txLabel(t,inf){var p=inf.purpose||"";if(inf.kind==="tr"||inf.kind==="in
 var STOPW={plata:1,plati:1,transfer:1,incasare:1,factura:1,business:1,bank:1,card:1,srl:1,sro:1,cont:1,luna:1,pentru:1,decont:1};
 function foldTxt(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
 function normTokens(s){return foldTxt(s).replace(/[^a-z0-9]+/g," ").split(" ").filter(function(w){return w.length>=4&&!STOPW[w]})}
+/* cuvintele după care recunoști un rând al tău într-un extras: cele de minim 4 litere; un nume scurt dintr-un singur cuvânt (EON) contează și el */
+function rowWords(name){var w=foldTxt(name).replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean),l=w.filter(function(x){return x.length>=4&&!STOPW[x]});return l.length?l:(w.length===1&&w[0].length>=3?w:[])}
+function nameIn(name,txt){var raw=foldTxt(txt),f=" "+raw.replace(/[^a-z0-9]+/g," ")+" ";return rowWords(name).some(function(w){return w.length>=4?f.indexOf(" "+w+" ")>=0:new RegExp("(^|[^a-z0-9])"+w+"\\.(ro|com|eu|net)\\b").test(raw)})}   /* un nume scurt (EON) doar ca adresă: eon.ro */
 function merchantClean(cp){return String(cp||"").replace(/^(?:PayU|MPY|SUMUP|SQ|TPAY|PAYPAL)\s*\*\s*/i,"").replace(/\s+/g," ").trim()}
 function merchantKey(cp){return merchantClean(cp).toUpperCase().replace(/[\d#*\/.,\-]+/g," ").replace(/\s+/g," ").trim()}
 function monthOf(date){return date.slice(0,7)}
@@ -2649,6 +2652,8 @@ function buildProposals(st,group,ctx){
   function likeRow(t,ym){
     var w=normTokens(merchantClean(t.cp))[0];   /* doar marca (primul cuvânt), nu și orașul */
     if(w&&ownRows.some(function(r){return r.ym===ym&&normTokens(r.name)[0]===w}))return true;
+    /* numele rândului apare oriunde la comerciant (de ex. „…/ Hidroelectrica.Ro/”, „WWW.EON.RO/MYLINE”) */
+    if(ownRows.some(function(r){return r.ym===ym&&(r.kind==="Plată"||r.kind==="Transfer")&&nameIn(r.name,t.cp)}))return true;
     var pp={cp:t.cp,purpose:"",name:merchantClean(t.cp)};
     return (ctx.rules||[]).some(function(ru){return ru.k&&ruleHits(ru,pp)&&ownRows.some(function(r){return r.ym===ym&&r.key===ru.k})});
   }
@@ -2744,9 +2749,11 @@ function buildProposals(st,group,ctx){
       if(decRow(r)&&!/salar|diurn|gradinit/.test(pn)&&(/decont|ramburs|cheltuiel|cheltuel/.test(pn)||(amt==="exact"&&(p.cat==="tr"||p.cat==="in"))))hint=true;
       if(p.cat==="fuel"&&/carburant|benzin|combustib/.test(rn))hint=true;
       if(p.cat==="cash"&&/numerar|cash/.test(rn))hint=true;
-      s+=Math.min(tok,2)*4+(hint?8:0);
+      /* numele rândului apare la comerciant / în detalii, ca cuvânt întreg */
+      var nh=p.n===1&&nameIn(r.name,p.cp+" "+p.name+" "+p.purpose);if(nh&&!tok)tok=1;
+      s+=Math.min(tok,2)*4+(hint?8:0)+(nh?3:0);
       if(r.status==="Gata"&&amt!=="exact")s-=6;
-      var ok=hint||tok>=2||(tok>=1&&!!amt)||(amt==="exact"&&nExact===1&&p.amount>=20);
+      var ok=hint||tok>=2||(tok>=1&&!!amt)||(amt==="exact"&&nExact===1&&p.amount>=20)||(nh&&(!!amt||(ra===0&&r.status!=="Gata")));
       if(s>0)pairs.push({p:p,r:r,s:s,why:amt==="exact"&&!tok&&!hint?"sumă":(hint||tok?"nume":"sumă aprox."),auto:ok});
     });
   });

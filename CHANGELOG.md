@@ -7,12 +7,14 @@ Versiune mare (2.0) = schimbare importantă · mică (1.3) = funcții noi · rep
 - Firmă: cu euro pornit, luna trece pe „din extras” abia după ce încarci ambele extrase, în EUR și în lei; până atunci scrie „parțial”
 - Avertizarea îți spune exact ce extras lipsește, de exemplu „Lipsește extrasul firmei în EUR”
 - Casă: banii mutați între conturile tale nu se mai numără de două ori la „Rămâne acasă” (nici ca venit, nici ca cheltuială)
+- Extrase: facturile plătite cu cardul se recunosc după numele de pe extras, oriunde ar apărea (de ex. „…/ Hidroelectrica.Ro/”, „WWW.EON.RO”), și se bifează pe rândul lor în loc să intre la alte cheltuieli
 
 *Statements and balances · 2 December 2026*
 
 - Business: with euro on, the month shows “from statement” only after you load both statements, in EUR and in RON; until then it shows “partial”
 - The notice tells you exactly which statement is missing, for example “Missing the business statement in EUR”
 - Home: money moved between your own accounts is no longer counted twice in “Left at home” (neither as income nor as spending)
+- Statements: bills paid by card are recognised by the name on the statement wherever it appears (e.g. “…/ Hidroelectrica.Ro/”, “WWW.EON.RO”) and checked on their own row instead of going to other spending
 
 ## v2.3 · 27 noiembrie 2026 — Memento pe telefon
 
